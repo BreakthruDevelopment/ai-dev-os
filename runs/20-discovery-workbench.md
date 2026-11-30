@@ -459,13 +459,13 @@ interesting fact is what it could *not* do, on the eve of the interview this rep
 
 | Gate | State |
 | --- | --- |
-| Issues | **0 open.** Every one of #2–#7 and the 20 review-finding issues behind them is closed. |
+| Issues | **0 open.** All 25: slices #1–#7 and the 18 review-finding issues behind them (#39 closed `not_planned`, the rest completed). |
 | PRs | **0 open.** Nothing from Grok or Codex waiting on a `Reviewer: claude-code` marker. |
-| `main` | `ef0b5ba`, all five required checks green (`Lint, test, build, smoke`, both arch builds, `Container image`, `Publish multi-arch tag`). |
+| `main` | `ef0b5ba`, all five checks green (`Lint, test, build, smoke`, both arch builds, `Container image`, `Publish multi-arch tag`). `protect-main` requires only two contexts — `Lint, test, build, smoke` and `review / Reviewer sign-off` — so "all green" here is more than the gate asks. |
 | Deploy | `apps.yaml` pins `sha-84001d2`; the infra PR merged 06:47 UTC and `Terraform` on `main` succeeded. |
-| README | Filled, 0 placeholders, all 11 sections. |
+| README | Filled, 0 placeholders, nine sections (11 heading lines) including all six the template requires. |
 | Run log | This file. |
-| `catalog.yaml` | **Still `building`** — see below. |
+| `catalog.yaml` | **Still `building`** — see below. Read it as *"deployed but not yet confirmed live"*: by FACTORY.md's table no value actually fits, since `building` means "not in `apps.yaml` yet" (false since 06:47 UTC) and `deployed` requires the app "answering `/api/health` at its domain", which no session here can confirm. `building` is the safe direction to be wrong in — **do not read it as the deploy never happening**. |
 
 `main` is **one commit ahead of the deployed tag, and that commit is `README.md` only** (3 lines). The
 `84001d2..ef0b5ba` diff touches no file under `workbench/`, so the tag drift the previous session flagged is
@@ -474,7 +474,7 @@ will pass the committed-map diff.
 
 ### The one gate left, and why no session can close it
 
-**`status: done` is blocked only on the live smoke, and the live smoke cannot be run from a scheduled cloud
+**`status: done` is blocked on the live smoke, and the live smoke cannot be run from a scheduled cloud
 session.** Three sessions have now tried, by two independent routes:
 
 - `curl` → the egress proxy refuses `app20.breakthruventures.ai:443` outright (`connect_rejected`, HTTP 403:
@@ -488,6 +488,11 @@ the host to the session allowlist (claude.ai → Settings → Capabilities) woul
 **This session deliberately left `catalog.yaml` at `building`.** The definition of done requires a live smoke
 *pass*, and this session has no evidence of one — only that Terraform applied cleanly, which is not the same
 claim. A false `done` in front of the 2026-12-01 interview is worse than an honest `building`.
+
+**One more close-out item is outstanding repo-wide, not just here:** definition-of-done item 4 also wants
+`BRIEFING.md` "Where things stand" to agree, and that section is dated 2026-11-13 and never mentions app 20 —
+nor apps 13–19. That is a track-wide gap rather than app 20's, but it means flipping `catalog.yaml` alone
+would still not fully satisfy item 4.
 
 ### The command that closes it, from Michael's Mac
 
@@ -507,6 +512,9 @@ from a `main` checkout so the `GET /` coverage-map diff has something to compare
   not worth a slice: it is the generic property of any inline shell assertion — you can always neuter it by
   editing the line — not a check that fails to fire on the input it guards. The other 22 sabotage experiments
   are caught, 2 of the 3 survivors by the build itself. Review catches a deliberate `if false`; a test cannot.
-- **The `python -c` wheel-import hole** named in this task's brief **is already fixed in this repo** — `ci.yml`
-  uses `python -P -c` at all four call sites, with a comment recording the measured before/after import paths.
-  App 18 still has it; not fixed from here, by instruction.
+- **The `python -c` wheel-import hole** named in this task's brief **was already fixed in
+  `20-discovery-workbench`** — its `ci.yml` uses `python -P -c` at all four call sites (60, 64, 71, 73), with a
+  comment recording the measured before/after import paths. **And the brief's claim that app 18 still has the
+  hole is stale: it does not.** `18-procure-to-pay`'s `ci.yml` uses `python -P -c` at both of its call sites (57,
+  64), fixed in `e757f99` on 2026-11-23 — a week before this section was first written, so the claim was wrong
+  when made rather than overtaken. Caught by review, not by me. **Nobody should go "fix" app 18's wheel step.**

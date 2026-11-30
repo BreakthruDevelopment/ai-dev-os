@@ -490,9 +490,13 @@ the host to the session allowlist (claude.ai → Settings → Capabilities) woul
 claim. A false `done` in front of the 2026-12-01 interview is worse than an honest `building`.
 
 **One more close-out item is outstanding repo-wide, not just here:** definition-of-done item 4 also wants
-`BRIEFING.md` "Where things stand" to agree, and that section is dated 2026-11-13 and never mentions app 20 —
-nor apps 13–19. That is a track-wide gap rather than app 20's, but it means flipping `catalog.yaml` alone
-would still not fully satisfy item 4.
+`BRIEFING.md` "Where things stand" to agree, and it does not. It is **not** silent on these apps — an earlier
+draft of this section wrongly said so — which makes the real finding the stronger one: it *asserts* "Apps 13–30
+are `planned` too" (`:180`) and that apps 17-20 were "built first, by 2026-11-24" (`:183`), while its per-app
+status detail stops at app 12. So item 4 needs a **wrong line corrected, not a missing line added**: app 20 is in
+`apps.yaml` and deployed, which `planned` contradicts. (Its `_As of 2026-11-13_` line at `:121` is also only the
+as-of date; the body carries 11-14, 11-17 and 11-19 entries.) A track-wide gap rather than app 20's, but
+flipping `catalog.yaml` alone would still not fully satisfy item 4.
 
 ### The command that closes it, from Michael's Mac
 
@@ -504,7 +508,9 @@ scripts/smoke.sh --url https://app20.breakthruventures.ai --build sha-84001d2
 `--build sha-84001d2` is the part that matters: it is #22's whole point, comparing `/healthz`'s `build:` line
 against the tag `apps.yaml` pins, so a stale revision still serving fails instead of passing quietly. Run it
 from a `main` checkout so the `GET /` coverage-map diff has something to compare against. On a pass,
-`catalog.yaml` → `status: done` and app 20 is the fourth gate closed on the Python track.
+`catalog.yaml` → `status: done`. Note that this would make app 20 the **first** of the Python track closed
+out, not the last: it is the only one of 17–20 in `apps.yaml` at all, and `catalog.yaml` has 17 `building`,
+18 `planned`, 19 `building`. The track's last repo is its furthest along.
 
 ### Two things judged and left, rather than dropped
 
@@ -516,5 +522,9 @@ from a `main` checkout so the `GET /` coverage-map diff has something to compare
   `20-discovery-workbench`** — its `ci.yml` uses `python -P -c` at all four call sites (60, 64, 71, 73), with a
   comment recording the measured before/after import paths. **And the brief's claim that app 18 still has the
   hole is stale: it does not.** `18-procure-to-pay`'s `ci.yml` uses `python -P -c` at both of its call sites (57,
-  64), fixed in `e757f99` on 2026-11-23 — a week before this section was first written, so the claim was wrong
-  when made rather than overtaken. Caught by review, not by me. **Nobody should go "fix" app 18's wheel step.**
+  64), fixed in **`6cba3a8` on 2026-11-22** ("18.2 Simulated ERP, access rules and the tool adapter (#11)"), whose
+  patch is literally `python -c` → `python -P -c` and adds the second `-P` site in the same hunk. Only three
+  commits have ever touched that file: `fd64f3d` (11-22) introduced the bare `-c`, `6cba3a8` (11-22) fixed it, and
+  `e757f99` (11-23) added a smoke line and no `-P` — so "last touched" is not "fixed in", and the fix predates
+  this section by over a week either way. Caught by review, not by me. **Nobody should go "fix" app 18's wheel
+  step.**

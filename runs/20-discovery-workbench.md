@@ -451,3 +451,88 @@ cheap to settle once and expensive to re-litigate per PR.
   the container, which is either an `apps.yaml`/`deploy/aws.sh` change for every app or a build-time
   argument in the image — both cross-repo, and this session left it rather than start a cross-repo change
   at the end of a run with a second session active in the same repo.
+
+## Nothing left to build, 2026-11-30 (a third session, ~07:30 UTC)
+
+This session found **an empty queue and a green `main`**, and built nothing. Recording it because the
+interesting fact is what it could *not* do, on the eve of the interview this repo exists for.
+
+| Gate | State |
+| --- | --- |
+| Issues | **0 open.** All 25: slices #1–#7 and the 18 review-finding issues behind them (#39 closed `not_planned`, the rest completed). |
+| PRs | **0 open.** Nothing from Grok or Codex waiting on a `Reviewer: claude-code` marker. |
+| `main` | `ef0b5ba`, all five checks green (`Lint, test, build, smoke`, both arch builds, `Container image`, `Publish multi-arch tag`). `protect-main` requires only two contexts — `Lint, test, build, smoke` and `review / Reviewer sign-off` — so "all green" here is more than the gate asks. |
+| Deploy | `apps.yaml` pins `sha-84001d2`; the infra PR merged 06:47 UTC and `Terraform` on `main` succeeded. |
+| README | Filled, 0 placeholders, nine sections (11 heading lines) including all six the template requires. |
+| Run log | This file. |
+| `catalog.yaml` | **Still `building`** — see below. Read it as *"deployed but not yet confirmed live"*: by FACTORY.md's table no value actually fits, since `building` means "not in `apps.yaml` yet" (false since 06:47 UTC) and `deployed` requires the app "answering `/api/health` at its domain", which no session here can confirm. `building` is the safe direction to be wrong in — **do not read it as the deploy never happening**. |
+
+`main` is **one commit ahead of the deployed tag, and that commit is `README.md` only** (3 lines). The
+`84001d2..ef0b5ba` diff touches no file under `workbench/`, so the tag drift the previous session flagged is
+now cosmetic and `exam_coverage.txt` is byte-identical between the two. A smoke run from a `main` checkout
+will pass the committed-map diff.
+
+### The one gate left, and why no session can close it
+
+**`status: done` is blocked on the live smoke, and the live smoke cannot be run from a scheduled cloud
+session.** Three sessions have now tried, by two independent routes:
+
+- `curl` → the egress proxy refuses `app20.breakthruventures.ai:443` outright (`connect_rejected`, HTTP 403:
+  host not on this session's allowlist). Same failure the first two sessions hit.
+- `WebFetch` → `PROVENANCE_REQUIRED`: *"The permission request for this URL was not answered in time."* The
+  prompt needs a human, and a scheduled run has none. Its own error text says not to retry.
+
+So this is an environment limit, not a defect, and **not** something a fourth scheduled run will fix. Adding
+the host to the session allowlist (claude.ai → Settings → Capabilities) would close it for future runs.
+
+**This session deliberately left `catalog.yaml` at `building`.** The definition of done requires a live smoke
+*pass*, and this session has no evidence of one — only that Terraform applied cleanly, which is not the same
+claim. A false `done` in front of the 2026-12-01 interview is worse than an honest `building`.
+
+**One more close-out item is outstanding repo-wide, not just here:** definition-of-done item 4 also wants
+`BRIEFING.md` "Where things stand" to agree, and it does not. It is **not** silent on these apps — an earlier
+draft of this section wrongly said so — which makes the real finding the stronger one: it *asserts* "Apps 13–30
+are `planned` too" (`:180`) and that apps 17-20 were "built first, by 2026-11-24" (`:183`), while its per-app
+status **table** stops at app 12 (`:141–154`). So item 4 needs a **wrong line corrected, not a missing line
+added**: app 20 is in `apps.yaml` and deployed, which `planned` contradicts. Not a missing *precedent*, though —
+**app 31's bullet at `:169–179` is the shape to copy**: live on its cloud, serving a named tag, `status:
+deployed` rather than `done` for want of a passing live smoke — and `BRIEFING.md:173`, "no smoke has yet run
+against the deployed `sha-b4659b3` at all", is app 20's position exactly. **The reason differs, and the status
+word is the one part not to copy:** app 31's smoke *fails*, on an app-side defect (empty price and footprint
+tables, and no admin possible on a Google Cloud app — `:172–176`), which is why it is `deployed`. App 20's has
+never run at all, for the environment reason above, which is why this session left it `building`. (The `_As of …_` line at `:121` is also only an as-of date — it reads `_As of 2026-11-13, from
+GitHub: …` and closes at `:123` — while the body carries 11-14, 11-17 and 11-19 entries.) A track-wide gap rather than app 20's, but
+flipping `catalog.yaml` alone would still not fully satisfy item 4.
+
+### The command that closes it, from Michael's Mac
+
+```
+cd 20-discovery-workbench && git checkout main && git pull
+scripts/smoke.sh --url https://app20.breakthruventures.ai --build sha-84001d2
+```
+
+`--build sha-84001d2` is the part that matters: it is #22's whole point, comparing `/healthz`'s `build:` line
+against the tag `apps.yaml` pins, so a stale revision still serving fails instead of passing quietly. Run it
+from a `main` checkout so the `GET /` coverage-map diff has something to compare against. On a pass,
+`catalog.yaml` → `status: done`. Note that this would make app 20 the **first** of the Python track closed
+out, not the last: it is the only one of 17–20 in `apps.yaml` at all, and `catalog.yaml` has 17 `building`,
+18 `planned`, 19 `building`. The track's last repo is its furthest along.
+
+### Two things judged and left, rather than dropped
+
+- **The `if false` hole in the Dockerfile's ELF check** (recorded on #30, never filed as an issue) is real but
+  not worth a slice: it is the generic property of any inline shell assertion — you can always neuter it by
+  editing the line — not a check that fails to fire on the input it guards. The other 22 sabotage experiments
+  are caught, 2 of the 3 survivors by the build itself. Review catches a deliberate `if false`; a test cannot.
+- **The `python -c` wheel-import hole** named in this task's brief **was already fixed in
+  `20-discovery-workbench`** — its `ci.yml` uses `python -P -c` at all four call sites (60, 64, 71, 73), with a
+  comment recording the measured before/after import paths. **And the brief's claim that app 18 still has the
+  hole is stale: it does not.** `18-procure-to-pay`'s `ci.yml` uses `python -P -c` at both of its call sites (57,
+  64), fixed in **`6cba3a8` on 2026-11-22** ("18.2 Simulated ERP, access rules and the tool adapter (#11)"), whose
+  patch is literally `python -c` → `python -P -c` and adds the second `-P` site in the same hunk. Only three
+  commits have ever touched that file (**dates UTC throughout**, as everywhere in this log; `git log --date=short`
+  renders each commit's own recorded offset, which here is `-0600`, so `fd64f3d` reads as 11-21 there —
+  `--date=short-local` is the one that converts to the reader's zone, and under `TZ=UTC` it prints 11-22): `fd64f3d` (11-22T01:18Z) introduced the bare `-c`,
+  `6cba3a8` (11-22T06:02Z) fixed it, and `e757f99` (11-23T07:17Z) added a smoke line and no `-P` — so "last touched" is not "fixed in", and the fix predates
+  this section by over a week either way. Caught by review, not by me. **Nobody should go "fix" app 18's wheel
+  step.**

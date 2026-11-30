@@ -451,3 +451,62 @@ cheap to settle once and expensive to re-litigate per PR.
   the container, which is either an `apps.yaml`/`deploy/aws.sh` change for every app or a build-time
   argument in the image — both cross-repo, and this session left it rather than start a cross-repo change
   at the end of a run with a second session active in the same repo.
+
+## Nothing left to build, 2026-11-30 (a third session, ~07:30 UTC)
+
+This session found **an empty queue and a green `main`**, and built nothing. Recording it because the
+interesting fact is what it could *not* do, on the eve of the interview this repo exists for.
+
+| Gate | State |
+| --- | --- |
+| Issues | **0 open.** Every one of #2–#7 and the 20 review-finding issues behind them is closed. |
+| PRs | **0 open.** Nothing from Grok or Codex waiting on a `Reviewer: claude-code` marker. |
+| `main` | `ef0b5ba`, all five required checks green (`Lint, test, build, smoke`, both arch builds, `Container image`, `Publish multi-arch tag`). |
+| Deploy | `apps.yaml` pins `sha-84001d2`; the infra PR merged 06:47 UTC and `Terraform` on `main` succeeded. |
+| README | Filled, 0 placeholders, all 11 sections. |
+| Run log | This file. |
+| `catalog.yaml` | **Still `building`** — see below. |
+
+`main` is **one commit ahead of the deployed tag, and that commit is `README.md` only** (3 lines). The
+`84001d2..ef0b5ba` diff touches no file under `workbench/`, so the tag drift the previous session flagged is
+now cosmetic and `exam_coverage.txt` is byte-identical between the two. A smoke run from a `main` checkout
+will pass the committed-map diff.
+
+### The one gate left, and why no session can close it
+
+**`status: done` is blocked only on the live smoke, and the live smoke cannot be run from a scheduled cloud
+session.** Three sessions have now tried, by two independent routes:
+
+- `curl` → the egress proxy refuses `app20.breakthruventures.ai:443` outright (`connect_rejected`, HTTP 403:
+  host not on this session's allowlist). Same failure the first two sessions hit.
+- `WebFetch` → `PROVENANCE_REQUIRED`: *"The permission request for this URL was not answered in time."* The
+  prompt needs a human, and a scheduled run has none. Its own error text says not to retry.
+
+So this is an environment limit, not a defect, and **not** something a fourth scheduled run will fix. Adding
+the host to the session allowlist (claude.ai → Settings → Capabilities) would close it for future runs.
+
+**This session deliberately left `catalog.yaml` at `building`.** The definition of done requires a live smoke
+*pass*, and this session has no evidence of one — only that Terraform applied cleanly, which is not the same
+claim. A false `done` in front of the 2026-12-01 interview is worse than an honest `building`.
+
+### The command that closes it, from Michael's Mac
+
+```
+cd 20-discovery-workbench && git checkout main && git pull
+scripts/smoke.sh --url https://app20.breakthruventures.ai --build sha-84001d2
+```
+
+`--build sha-84001d2` is the part that matters: it is #22's whole point, comparing `/healthz`'s `build:` line
+against the tag `apps.yaml` pins, so a stale revision still serving fails instead of passing quietly. Run it
+from a `main` checkout so the `GET /` coverage-map diff has something to compare against. On a pass,
+`catalog.yaml` → `status: done` and app 20 is the fourth gate closed on the Python track.
+
+### Two things judged and left, rather than dropped
+
+- **The `if false` hole in the Dockerfile's ELF check** (recorded on #30, never filed as an issue) is real but
+  not worth a slice: it is the generic property of any inline shell assertion — you can always neuter it by
+  editing the line — not a check that fails to fire on the input it guards. The other 22 sabotage experiments
+  are caught, 2 of the 3 survivors by the build itself. Review catches a deliberate `if false`; a test cannot.
+- **The `python -c` wheel-import hole** named in this task's brief **is already fixed in this repo** — `ci.yml`
+  uses `python -P -c` at all four call sites, with a comment recording the measured before/after import paths.
+  App 18 still has it; not fixed from here, by instruction.

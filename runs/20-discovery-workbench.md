@@ -493,9 +493,12 @@ claim. A false `done` in front of the 2026-12-01 interview is worse than an hone
 `BRIEFING.md` "Where things stand" to agree, and it does not. It is **not** silent on these apps — an earlier
 draft of this section wrongly said so — which makes the real finding the stronger one: it *asserts* "Apps 13–30
 are `planned` too" (`:180`) and that apps 17-20 were "built first, by 2026-11-24" (`:183`), while its per-app
-status detail stops at app 12. So item 4 needs a **wrong line corrected, not a missing line added**: app 20 is in
-`apps.yaml` and deployed, which `planned` contradicts. (Its `_As of 2026-11-13_` line at `:121` is also only the
-as-of date; the body carries 11-14, 11-17 and 11-19 entries.) A track-wide gap rather than app 20's, but
+status **table** stops at app 12 (`:141–154`). So item 4 needs a **wrong line corrected, not a missing line
+added**: app 20 is in `apps.yaml` and deployed, which `planned` contradicts. Not a missing *precedent*, though —
+**app 31's bullet at `:169–179` is the shape to copy**: live on its cloud, serving a named tag, `status:
+deployed` rather than `done` *because its live smoke fails*. That is app 20's situation almost exactly, down to
+the reason. (The `_As of …_` line at `:121` is also only an as-of date — it reads `_As of 2026-11-13, from
+GitHub: …` and closes at `:123` — while the body carries 11-14, 11-17 and 11-19 entries.) A track-wide gap rather than app 20's, but
 flipping `catalog.yaml` alone would still not fully satisfy item 4.
 
 ### The command that closes it, from Michael's Mac
@@ -524,7 +527,8 @@ out, not the last: it is the only one of 17–20 in `apps.yaml` at all, and `cat
   hole is stale: it does not.** `18-procure-to-pay`'s `ci.yml` uses `python -P -c` at both of its call sites (57,
   64), fixed in **`6cba3a8` on 2026-11-22** ("18.2 Simulated ERP, access rules and the tool adapter (#11)"), whose
   patch is literally `python -c` → `python -P -c` and adds the second `-P` site in the same hunk. Only three
-  commits have ever touched that file: `fd64f3d` (11-22) introduced the bare `-c`, `6cba3a8` (11-22) fixed it, and
-  `e757f99` (11-23) added a smoke line and no `-P` — so "last touched" is not "fixed in", and the fix predates
+  commits have ever touched that file (**dates UTC throughout**, as everywhere in this log; `git log --date=short`
+  prints local, so `fd64f3d` reads as 11-21 there): `fd64f3d` (11-22T01:18Z) introduced the bare `-c`,
+  `6cba3a8` (11-22T06:02Z) fixed it, and `e757f99` (11-23T07:17Z) added a smoke line and no `-P` — so "last touched" is not "fixed in", and the fix predates
   this section by over a week either way. Caught by review, not by me. **Nobody should go "fix" app 18's wheel
   step.**

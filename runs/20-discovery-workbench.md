@@ -481,9 +481,9 @@ test at all**, in either direction:
 green, because no test had ever put rows in **both** engagements and then read one — so
 `WHERE engagement_id = ?` and no filter at all returned the same tuple. The intent was already written
 down twice and never acted on: `conftest.py`'s `other_analyst` carries the docstring *"Assigned to the
-OTHER engagement. The owner filter's counter-example"*, and `seed.sql` says the disjoint assignments exist
-*"to make a cross-engagement read testable as a refusal rather than as an accident of ordering"*. One
-two-engagement fixture closed all four, and #59 and #61 then reused it.
+OTHER engagement. The owner filter's counter-example"*, and `seed.sql` says of the disjoint assignments
+that they are *"what makes a cross-engagement read testable as a refusal rather than as an accident of
+ordering"*. One two-engagement fixture closed all four, and #59 and #61 then reused it.
 
 `readout()` was the same hole for a different reason, and the more instructive one: `seed.sql` inserts
 `acme-p2p` before `northwind-ar`, so an unfiltered `fetchone()` returns Acme's row for *either* sponsor.
@@ -520,14 +520,16 @@ Two of the three controls `verify_quote`'s own docstring names as closing its me
 submit-once, and `MAX_FINDINGS` — had no test either; `MAX_FINDINGS` appeared in the tests only inside a
 comment. When a docstring names its own defences, those names are a test list.
 
-### Review caught two of my own assertions that could not fail
+### Review caught three of my own assertions that could not fail
 
 #62's first head shipped `assert DATA_NOT_INSTRUCTIONS in PLAN_SYSTEM` — **vacuously true when the
 constant is empty**, so it pinned that the rule is *referenced*, not that it *says* anything; gutting the
 constant to `""` left the suite green. And its two rendering assertions sat *outside* the loop, evaluated
 only for `"process"`, so hardcoding `answer_system` to substitute `"process"` for every specialist passed
-— every subagent told it was a process specialist. Both were fixed on the same branch and re-reviewed.
-Worth recording plainly: **a PR about tests that cannot fail shipped two, and only review caught them.**
+— every subagent told it was a process specialist. A third restated the budget literal instead of reading
+it, so it could not bite either. All were fixed on the same branch and re-reviewed: four points in that
+review, three of them mine. Worth recording plainly: **a PR about tests that cannot fail shipped three,
+and only review caught them.**
 Writing the mutation is the check; writing the assertion is not.
 
 ### Process notes
@@ -554,11 +556,13 @@ Writing the mutation is the check; writing the assertion is not.
   network access runs it — **that is the one thing standing between app 20 and `status: done`.**
 - **No infra PR was needed.** `apps.yaml`'s pin was one README-only commit behind `main` at the start, and
   all five merges are test-only, so the deployed surface is still exactly `main`'s code. The pin is now
-  five commits behind, all of them tests.
+  **six** commits behind `main` — that README commit and the five test merges.
 - **Three issues filed and left for the next run**, deliberately rather than for lack of time on the first
   two: [#56](https://github.com/BreakthruDevelopment/20-discovery-workbench/issues/56) (five mixed
   survivors, including the one invariant with **no live guard anywhere** — the Dockerfile architecture
-  check can be replaced with `if false` and neither CI job builds the arch that would catch it),
+  check can be replaced with `if false` and nothing catches it — `ci.yml` builds amd64, where the check
+  passes anyway, and `publish.yml` does build arm64 but with a correctly-architected adapter, so neither
+  job gives the comparison a mismatch to find),
   [#63](https://github.com/BreakthruDevelopment/20-discovery-workbench/issues/63) (`SPECIALISTS` and the
   `Specialist` enum can diverge silently; a plan validates, the subagent runs, and `record_questions`
   refuses the result *afterwards*), and

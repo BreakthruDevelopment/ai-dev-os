@@ -451,3 +451,124 @@ cheap to settle once and expensive to re-litigate per PR.
   the container, which is either an `apps.yaml`/`deploy/aws.sh` change for every app or a build-time
   argument in the image — both cross-repo, and this session left it rather than start a cross-repo change
   at the end of a run with a second session active in the same repo.
+
+## Session 4 (2026-12-01, scheduled): the queue was empty, so the suite got audited
+
+The queue was already drained when this session started: zero open issues, zero open PRs, `main` green,
+the README naming the deployed tag, and `apps.yaml` pinned at `sha-84001d2` — one README-only commit
+behind `main`, so the deployed surface was already `main`'s code. Nothing from Grok or Codex was waiting.
+The standing note about app 20's wheel-import proof step is **stale for this repo**: `python -P -c` is
+already in `ci.yml`, with a comment recording the measurement that justified it.
+
+So instead of building a slice, this session audited what the previous three had shipped, against the
+defect this project keeps hitting: **a test that cannot fail**. 85 mutations, the full suite run for each.
+**24 survived.** Five PRs closed the ones worth closing.
+
+### What the audit found, and what it says about the suite
+
+The headline number is that **the cross-engagement boundary — the thing wave 1 exists to hold — had no
+test at all**, in either direction:
+
+| Merged | Closed | What had no guard |
+| --- | --- | --- |
+| [#57](https://github.com/BreakthruDevelopment/20-discovery-workbench/pull/57) | #53 | `claims` (both branches), `questions`, `subagent_runs`, `readout` owner filters; `_assert_library`'s label check |
+| [#59](https://github.com/BreakthruDevelopment/20-discovery-workbench/pull/59) | #58 | `finalise`'s `UPDATE engagement ... WHERE id = ?` — a cross-engagement **write**; `claims`' plan order |
+| [#61](https://github.com/BreakthruDevelopment/20-discovery-workbench/pull/61) | #60 | `_failed_question_ids`, `finalisation_accepted_gaps`, `finalisation.finalised_by` |
+| [#62](https://github.com/BreakthruDevelopment/20-discovery-workbench/pull/62) | #54 | the injection rule in both document-facing prompts; the per-answer input cap; submit-once on both tools; `MAX_FINDINGS`, `MAX_QUESTIONS` |
+| [#64](https://github.com/BreakthruDevelopment/20-discovery-workbench/pull/64) | #55 | three error-message leak routes the sweep could not reach |
+
+**The cause was fixtures, not assertions.** Neutering the owner filter in four queries left all 447 tests
+green, because no test had ever put rows in **both** engagements and then read one — so
+`WHERE engagement_id = ?` and no filter at all returned the same tuple. The intent was already written
+down twice and never acted on: `conftest.py`'s `other_analyst` carries the docstring *"Assigned to the
+OTHER engagement. The owner filter's counter-example"*, and `seed.sql` says the disjoint assignments exist
+*"to make a cross-engagement read testable as a refusal rather than as an accident of ordering"*. One
+two-engagement fixture closed all four, and #59 and #61 then reused it.
+
+`readout()` was the same hole for a different reason, and the more instructive one: `seed.sql` inserts
+`acme-p2p` before `northwind-ar`, so an unfiltered `fetchone()` returns Acme's row for *either* sponsor.
+Forcing the other row first fails 11 tests — the assertions were strong. **No test had ever read a
+Northwind readout.** A suite can be rigorous about refusals and still never exercise the allowed path
+where a wrong row would actually be served.
+
+### Three shapes worth remembering, because all three were in the repo at once
+
+- **A value compared to itself.** `spent = reader.chars_served` … `assert reader.chars_served == spent`
+  passes as `0 == 0` with the counter a no-op. Frozen, each document's allowance is computed against an
+  unspent budget: a six-document question delivers **70,005 characters against a documented 20,000 cap**
+  (3.50×, computed exactly in review). The fix is not a bigger assertion, it is a *second source* —
+  cross-checking the counter against the per-document tally.
+- **A bound recomputed from the constant under test.** `range(MAX_QUESTIONS + 1)` proves "N+1 is
+  rejected" for any N. The test was named `test_the_schema_refuses_more_than_six_questions` and the
+  literal `6` appeared nowhere in it; raising the constant to 600 kept it green. Worse, `core/config.py`
+  defines a **second** `MAX_QUESTIONS = 6` which `test_config.py` *does* pin — and `config.max_questions`
+  has no reader anywhere in `workbench/`. **The pinned constant was the dead one.**
+- **An input mutilated to satisfy a precondition, taking the detectability with it.** The leak sweep's
+  short-quote case passed `MARKER[:4]` — truncated so it would fit under `MIN_QUOTE_CHARS` — so
+  `assert MARKER not in message` was vacuous for exactly the refusal that case existed to cover.
+
+### The AI-safety surface was the thinnest part, and the evals cannot see it
+
+`prompts.py` says `DATA_NOT_INSTRUCTIONS` is *"written once so a task cannot be added without it"*.
+Nothing enforced that, and the only assertion of its kind was on `SYNTHESIS_SYSTEM` — the one prompt that
+sees **recorded, verified** claims. The two that see **raw document text** could both lose the line
+silently. **The injection evals structurally cannot catch this**: they replay recorded transcripts, so
+model behaviour is canned and the instruction's absence cannot change their outcome. An eval over a
+recording proves the recording, not the prompt.
+
+Two of the three controls `verify_quote`'s own docstring names as closing its measured quote oracle —
+submit-once, and `MAX_FINDINGS` — had no test either; `MAX_FINDINGS` appeared in the tests only inside a
+comment. When a docstring names its own defences, those names are a test list.
+
+### Review caught two of my own assertions that could not fail
+
+#62's first head shipped `assert DATA_NOT_INSTRUCTIONS in PLAN_SYSTEM` — **vacuously true when the
+constant is empty**, so it pinned that the rule is *referenced*, not that it *says* anything; gutting the
+constant to `""` left the suite green. And its two rendering assertions sat *outside* the loop, evaluated
+only for `"process"`, so hardcoding `answer_system` to substitute `"process"` for every specialist passed
+— every subagent told it was a process specialist. Both were fixed on the same branch and re-reviewed.
+Worth recording plainly: **a PR about tests that cannot fail shipped two, and only review caught them.**
+Writing the mutation is the check; writing the assertion is not.
+
+### Process notes
+
+- **The stale-check trap bit three times.** A `Reviewer sign-off` *failure* from before the review existed
+  sits alongside the later successes, and branch protection reads the stale one: `mergeable_state` stays
+  `blocked` with every required check green. `rerun-failed-jobs` on the run from the `details_url` clears
+  it. This repo has no classic branch protection (the API 404s) — it uses rulesets, so there is nothing to
+  read there to confirm which check is required.
+- **Codex's second review on `security-sensitive` PRs passed via the gate's documented fallback** on all
+  five: its GitHub app never writes the marker lines, so `review-gate.yml` accepts a
+  `codex-review-state:v1` marker on the **head commit** with `has_unresolved_findings: false`. I read the
+  gate source rather than trusting the receipt, and checked the marker's `commit_sha` against the head
+  each time. `ccr/review_threads` was empty on all five.
+- Every merge listed the PR's review threads first. Five slices, five reviews, one re-review after a fix.
+
+### Still open, and what I decided
+
+- **The live smoke is still unrun, for the third session running.** This environment's egress proxy
+  refuses `app20.breakthruventures.ai` (HTTP 403, host not allowed), so nothing here can reach it.
+  `catalog.yaml` therefore **stays `building`**, which is the right call rather than a gap: the definition
+  of done wants a live smoke, and nobody should move the status without a result. #22's build identity has
+  since landed and the README names `TAG=sha-84001d2`, so the smoke is now meaningful when someone with
+  network access runs it — **that is the one thing standing between app 20 and `status: done`.**
+- **No infra PR was needed.** `apps.yaml`'s pin was one README-only commit behind `main` at the start, and
+  all five merges are test-only, so the deployed surface is still exactly `main`'s code. The pin is now
+  five commits behind, all of them tests.
+- **Three issues filed and left for the next run**, deliberately rather than for lack of time on the first
+  two: [#56](https://github.com/BreakthruDevelopment/20-discovery-workbench/issues/56) (five mixed
+  survivors, including the one invariant with **no live guard anywhere** — the Dockerfile architecture
+  check can be replaced with `if false` and neither CI job builds the arch that would catch it),
+  [#63](https://github.com/BreakthruDevelopment/20-discovery-workbench/issues/63) (`SPECIALISTS` and the
+  `Specialist` enum can diverge silently; a plan validates, the subagent runs, and `record_questions`
+  refuses the result *afterwards*), and
+  [#65](https://github.com/BreakthruDevelopment/20-discovery-workbench/issues/65) (the leak sweep misses
+  two NUL branches and three validator messages, **two of them where model output is validated**).
+- **For Michael, a decision rather than a finding:** #63 needs someone to say which of the two specialist
+  sets is the source of truth before a test can pin their agreement, and `config.max_questions` is dead
+  code in a foundation path — wiring it or dropping it is a production change I did not make unilaterally.
+- The governance question this app's last session raised — **does the `security-sensitive` label alone
+  license a later slice to edit a spec-declared foundation path, or must its issue name the path?** — is
+  still unanswered. It did not block anything here: all five PRs are test-only and touch no foundation
+  path. It is the reason this session did **not** open a PR against `ci.yml`, even though the standing
+  note invited one; the hole it names was already fixed, so there was nothing to weigh it against.

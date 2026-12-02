@@ -576,3 +576,101 @@ Writing the mutation is the check; writing the assertion is not.
   still unanswered. It did not block anything here: all five PRs are test-only and touch no foundation
   path. It is the reason this session did **not** open a PR against `ci.yml`, even though the standing
   note invited one; the hole it names was already fixed, so there was nothing to weigh it against.
+
+## Session 5 (2026-12-02, scheduled): the audit's three issues closed, and the third defect I wrote myself
+
+Session 4 audited the suite and filed what it found. This session cleared the queue it left:
+**#56, #63 and #65 are merged and closed** (PRs [#66](https://github.com/BreakthruDevelopment/20-discovery-workbench/pull/66),
+[#67](https://github.com/BreakthruDevelopment/20-discovery-workbench/pull/67),
+[#69](https://github.com/BreakthruDevelopment/20-discovery-workbench/pull/69)), all tests-only, no
+production code changed in any of them. `main` is `f3b7435`; the suite went 461 → 475. One issue is
+open, [#68](https://github.com/BreakthruDevelopment/20-discovery-workbench/issues/68), filed here.
+
+Nothing from Grok or Codex was waiting: **zero open PRs at the start and after each merge.** The
+first thing this session did was check, as instructed; there was nothing to clear.
+
+### What landed
+
+| PR | Issue | What it closes |
+| --- | --- | --- |
+| #66 | #56 | Five guards that could not fail: the store-side `_quote_checks_out` refusal branch, the Dockerfile ELF architecture check (now **executed** against a fixture header, not grepped for), `.json` in `ALLOWED_SUFFIXES`, `smoke.sh`'s `/api/health` comparison, and a document that left the index between plan and run |
+| #67 | #63 | The closed specialist set, pinned across its **three** spellings, with `core.store.SPECIALISTS` recorded as the source of truth; plus the `len(DATA_NOT_INSTRUCTIONS) > 200` floor and the `f"{specialist} specialist"` substring, both re-anchored |
+| #69 | #65 | The leak sweep widened to the five `field`-named messages it could not reach, with an `ast` guard so the next helper cannot be added unswept |
+
+The one invariant session 4 called out as having **no live guard anywhere** — the Dockerfile's
+architecture check, whose only production symptom is a Lambda that fails init on every invoke
+(#29) — now has one. Both mutations that survived before (`if false`, `got=$want`) fail it, and
+deleting the whole `RUN` block fails it too.
+
+### The recurring defect, three more times, and twice they were mine
+
+Session 4's lesson was "a test that cannot fail is the recurring defect." This session produced
+three fresh instances, and **two of them I wrote while fixing the first one**:
+
+1. **A denylist that matched substrings.** #66's fence on the extracted Dockerfile step forbade
+   `"rm "` — which is inside `"platform "`. Rewording the unsupported-platform message, keeping
+   every phrase the test asserts, failed the fence for no reason. Found by review. Whole-word
+   matching now, verified in both directions.
+2. **A render sweep whose every case died on its own base.** #69's first draft used
+   `coverage: {}`; `_coverage_lines` refuses that for want of a `gaps` list, so all four cases
+   raised on coverage before reaching the section they poisoned, and both mutations the test was
+   written to catch survived it. Found by running the mutations rather than reading the green.
+3. **A case that raised one frame too early.** The fix for review's blocking finding on #69 —
+   add an `outcomes` case — does not work: `_conflict_items` refuses a non-list `outcomes` before
+   `_list` ever sees it, **with the same wording**, so the new case passed and the gated leak
+   lived. `_list`'s `readout.outcomes` call site is unreachable through `render_readout`.
+
+Three cheap, general countermeasures came out of that and are worth copying into other repos:
+
+- **Name the frame.** Each end-to-end case now asserts which function raised it, from the
+  traceback's last frame. A case that drifts to another guard fails with "raised from X, not Y"
+  instead of passing. That turns instance 3 from invisible into a named failure.
+- **Prove the base before poisoning it.** The render test asserts that an unpoisoned readout
+  renders, so a case that raises raises for its own reason. That is instance 2 in one line.
+- And for coverage that reachability would otherwise decide: **scrape the call sites.** #69 reads
+  every `(helper, field)` pair out of `render.py` with `ast` and calls the helpers directly, so a
+  field-gated leak is caught whether or not `render_readout` can reach that call site.
+
+### Decisions Michael might have made differently
+
+- **`core.store.SPECIALISTS` is the source of truth** for the specialist set, pinned by a test
+  rather than by deriving the enum from it. Reasons are in the test's docstring: it is the layer
+  that refuses the row, and `workbench/core/` is the foundation later slices may call and not
+  edit. A dynamically built `StrEnum` would be mechanical but costs `mypy --strict`. The reviewer
+  independently agreed and added a sharper reason: `SPECIALISTS` is the only one of the three
+  spellings that cannot drift by a non-wave-1 hand.
+- **One sweep was widened into two, not one loop catching both exception types.** The model-facing
+  validators are swept **through the tool result**, because app 17's `Tool.invoke` renders a
+  `ValidationError` as `loc` and `msg` and not pydantic's `input_value` — so `msg` is exactly what
+  reaches the model. Asserting on `str(ValidationError)` would have been vacuous the other way:
+  pydantic puts the input in that rendering itself.
+- **Field × branch coverage is deliberately not exhaustive** in #69, and the comment now says so
+  rather than implying completeness. Each field reaches `_json_section` through one branch, so a
+  leak gated on a field *and* a branch survives. Closing it is 20-odd cases for one more conjunct.
+- **Three PRs were merged with no `Reviewer: codex` review**, on Codex's clean
+  `codex-review-state:v1` marker for the exact head instead. That follows this repo's existing
+  practice (#62 and #64 merged the same way) and the spec's note that Codex's build environment
+  does not exist, but it is a judgement about a `security-sensitive` gate and belongs on the
+  record. Codex was asked on every head and answered "no major issues" each time.
+- **Issue #68 was filed rather than folded in.** Typing `specialist` as `Specialist` instead of
+  `str` (`agents.py:59`, `prompts.py:73`) is production code, and all three slices here were
+  tests-only; the issue also flags that the most mechanical fix — moving the enum into
+  `workbench/core/` — is a foundation-path change and should be decided, not slipped in.
+
+### Not done, and why
+
+- **#68 is open and unstarted.** The session's account hit its 5-hour model limit during the third
+  review round on #69, which ends the ability to run the `reviewer` subagent — and without that
+  there is no `Reviewer: claude-code` marker, so nothing new could be merged anyway. Stopped there
+  rather than leaving a branch half-pushed.
+- **The live smoke is still unrun**, unchanged from sessions 3 and 4: this environment's egress
+  proxy refuses `app20.breakthruventures.ai`. `catalog.yaml` stays `building` until someone with
+  reachability runs it.
+- **The deployed image is still behind `main`.** Everything merged in sessions 4 and 5 is
+  test-only, so the deployed surface has not changed and no tag bump is owed — but the gap is now
+  wider, and the next `apps.yaml` bump should be deliberate rather than a side effect.
+- **The foundation-path governance question is still unanswered** and still did not block
+  anything: all three PRs are tests-only and touch no foundation path and no workflow.
+- The standing note about app 20's wheel-import CI hole (`python -c` with cwd on `sys.path`) is
+  **already fixed here**, with the measurement recorded in a comment beside it. Nothing in
+  `ci.yml` needed touching. The same hole in app 18 was left alone, as instructed.

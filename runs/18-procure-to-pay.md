@@ -7,27 +7,66 @@ BreakthruSoftwareFactory run log ([`FACTORY.md`](../FACTORY.md)). Link evidence;
 | App | 18, Procure-to-pay workflow |
 | Spec | `specs/18-procure-to-pay.md` |
 | Repo | https://github.com/BreakthruDevelopment/18-procure-to-pay |
-| Live cloud | aws, us-east-2 — **not deployed, and blocked on a decision**, see "Release" below |
-| URL | `app18.breakthruventures.ai` — no DNS record; Terraform creates it on deploy |
-| `apps.yaml` PR | **none, deliberately.** See `30-apps-infra#97` and "Release" |
-| Image tag | **none: app 18 has no `publish` workflow**, so no GHCR image exists |
-| Live smoke | n/a — nothing deployed |
-| Catalog status | building |
+| Live cloud | aws, us-east-2 — Lambda from a container image behind API Gateway |
+| URL | https://app18.breakthruventures.ai — `/health`, `/api/health`, and a ready page at `/` |
+| `apps.yaml` PR | [30-apps-infra#105](https://github.com/BreakthruDevelopment/30-apps-infra/pull/105) (2026-12-02, deploy) and [#106](https://github.com/BreakthruDevelopment/30-apps-infra/pull/106) (2026-12-03, re-pinned `sha-520b083`); deploy issue `30-apps-infra#97`, closed 2026-12-02 |
+| Image tag | `sha-520b083` |
+| Live smoke | **pass**, 2026-12-05, [run 47490278715](https://github.com/BreakthruDevelopment/18-procure-to-pay/actions/runs/47490278715) — `/health` `status: ok` / `replay: ok`, served `version` equal to the pinned tag, `/api/health` answering, a ready page at `/`, and a 404 on an unknown path |
+| Catalog status | `done` |
 
-**The build is done: slices 18.1–18.8 are all merged and `main` is green** (`e757f99`), plus the backlog slice
-18.11 raised out of a review. What is left is the deploy, and the deploy is blocked on something bigger than a
-missing line in `apps.yaml` — app 18 is a Python command-line app on infra built for Next.js containers.
+**App 18 is done.** All four parts of the definition of done are in: a filled README, a live smoke that passed
+on 2026-12-05, this log, and `status: done` in `catalog.yaml`.
 
-## Open PRs
+The sections below are in two layers. **"Release: how the deploy was actually solved"** and everything from
+**"Close-out"** onward were written at close-out on 2026-12-07. The 2026-11-23 sections are kept as written,
+because the deploy problem they describe was real and the way it was resolved is the useful part of this app's
+record — app 18 was the first Python app on infra built for Next.js containers, and 19 and 20 inherited the answer.
+
+## Open PRs (as at 2026-11-23)
 
 **None.** `#18` (18.7, batch) merged as `6a39d63`; `#19` (18.8, demo and smoke) merged as `e757f99`.
 
-## Ready for Grok
+## Ready for Grok (as at 2026-11-23)
 
 **Nothing.** `#8` was Grok's last slice here and it merged overnight. `#9` (18.10, README) is `grok`'s but stays
 unlabelled while it waits on the deploy.
 
-## Release: blocked, and why
+## Release: how the deploy was actually solved
+
+Written 2026-12-07. The four findings below under "Release: blocked, and why" were all closed, by the route its
+step 1 called "the first" — app 18 changed, not the shared stack:
+
+| What | Where |
+| --- | --- |
+| A `lambda` Dockerfile stage on the AWS base image, `publish.yml` pushing `sha-<short commit>` for arm64, a `Lambda image` CI job invoking it through the runtime emulator, `tests/test_lambda_image.py` | `#23` (18.9, `85c8d31`), raised as `#22` |
+| Follow-ups from that review | `#25` (18.12, `444d9b2`) |
+| A check that the published image is pullable with no credentials | `#27` (`cadbe4d`) |
+| Serving-module residuals from the `#25` reviews | `#28` (18.13, `520b083`) |
+| `apps.yaml` entry, then re-pinned to current `main` | `30-apps-infra#105`, `#106` |
+| README corrected once the smoke had actually run | `#30` (`0a650ea`) |
+
+**The shared stack was not touched**, so apps 1, 5 and 9 were never put at risk — which is what the 2026-11-23
+decision to stop was protecting. `30-apps-infra#97` closed on 2026-12-02 and the live smoke passed on 2026-12-05.
+
+### Still open: `#29`, and it is a question rather than a defect
+
+[`#29`](https://github.com/BreakthruDevelopment/18-procure-to-pay/pull/29) adds a `live-smoke.yml` workflow so the
+check is **repeatable** after each deploy, rather than a thing someone runs by hand. Every check on it is green and
+the smoke it contains has already passed from its branch — that is the run cited in the header above, and it stands
+whether or not the PR merges.
+
+It is parked because **Codex raised a correct P1**: `.github/workflows/` is one of app 18's wave-1 foundation
+paths, additions included (`AGENTS.md`, "Stack"), and `#29` has no issue behind it and no security-sensitive
+`claude` slice naming it as owner. The builder agreed, corrected its own PR body, and left the thread unresolved
+rather than resolving away the signal. It declined to open the owning issue itself, on the ground that authorising
+one's own unrequested diff is the same error as signing one's own review.
+
+**Worth deciding once, because it is a gap and not a one-off:** `#27` added `.github/workflows/verify-image.yml`
+with no issue and no `security-sensitive` label and **was merged**. Either that slipped through and the rule wants
+enforcing, or the rule is stricter than intended. `#29` waits on that call. The same shape is parked in app 17 as
+`17-agent-container#33`/`#32`.
+
+## Release: blocked, and why (as at 2026-11-23)
 
 `30-apps-infra#97` (18.9, `claude`, security-sensitive) was labelled when `#8` merged, and I stopped rather than
 open the `apps.yaml` PR. Four findings, [recorded in full on the issue](https://github.com/BreakthruDevelopment/30-apps-infra/issues/97):
@@ -55,13 +94,17 @@ it is the second Python app that does not fit this infra, and 19 and 20 are comi
 
 ## Who did what
 
+Complete as at close-out. 15 merged PRs: Claude Code 9, Grok Build 6.
+
 | Role | Harness | PRs |
 | --- | --- | --- |
-| Planner | Claude Code | spec, issues `#1`–`#9` |
+| Planner | Claude Code | spec, issues `#1`–`#9`; backlog `#15`, `#22`, `#24`, `#26` raised out of reviews |
 | Full-stack / AI builder | Claude Code (18.1, 18.2, 18.11), Grok Build (18.3–18.8) | `#10`, `#11`, `#16`; `#12`, `#13`, `#14`, `#17`, `#18`, `#19` |
-| Reviewer | Claude Code on every PR; Codex second review on the security-sensitive ones | — |
-| DevOps | Claude Code — **stopped**, see "Release" | — |
-| Docs writer / Launch drafts | not started | — |
+| Serving and publish | Claude Code (18.9, 18.12, 18.13) | `#23`, `#25`, `#27`, `#28` |
+| Reviewer | Claude Code on every PR; Codex second review on the security-sensitive ones, and it raised the `#29` P1 | marked `ready` on `#23`, `#25` (3 rounds), `#27` (2), `#28`, `#30` |
+| DevOps | Claude Code | `30-apps-infra#105`, `#106`; live smoke run 47490278715 |
+| Docs writer | Grok Build (README), Claude Code (corrected it after the smoke) | `#21`, `#30` |
+| Launch drafts | not drafted — Grok Bot, Michael posts | — |
 
 ## Decisions taken 2026-11-23 (overnight Claude Code run)
 
@@ -120,7 +163,32 @@ One slice stopped and commented during the build, as the rules require: **18.6**
 wave-1 foundation does not expose and is forbidden to add, which became
 [`#15`](https://github.com/BreakthruDevelopment/18-procure-to-pay/issues/15) (18.11) and was built as `#16`.
 
-## First three steps tomorrow
+## Close-out (2026-12-07)
+
+| Definition of done | State |
+| --- | --- |
+| Filled README (no template placeholder) | **yes** — `#21`, corrected by `#30` once the smoke had run |
+| Live smoke pass after the latest deploy | **yes** — run 47490278715, 2026-12-05, against the tag `apps.yaml` still pins |
+| Run log | **this file** |
+| `catalog.yaml` `status: done` | **set in this PR** |
+
+Gate table:
+
+| Gate | Evidence |
+| --- | --- |
+| 1 Spec | `specs/18-procure-to-pay.md` |
+| 2 Build | 15 merged PRs, `#10`–`#30`: Claude Code 9, Grok Build 6 |
+| 3 Review | `Reviewer: claude-code` `ready` on every post-gate PR; Codex second review on the security-sensitive slices |
+| 4 Release | `30-apps-infra#105`/`#106`, `sha-520b083`; live smoke **pass** 2026-12-05 |
+| 5 Close-out | This log, `catalog.yaml` `done`. `#29` left open deliberately (above). Launch drafts not drafted |
+
+**What this app is still waiting on, and it is not app 18's own work:** it pins app 17 at `v0.1.0`, which predates
+the approval-record freeze (`17-agent-container#13`). `17-agent-container#27` tracks it; the fix is on app 17's
+`main` and reaches nobody because no tag carries it, and tag creation is blocked in the agent environment. App 18's
+staged-approval flow is one of the two consumers that fix was written for, so this is worth doing before the
+portfolio is shown.
+
+## First three steps tomorrow (as at 2026-11-23 — all three are done)
 
 1. **Decide how a Python CLI serves one endpoint on this infra** (`30-apps-infra#97`). Either the image gains the
    Lambda Web Adapter and a minimal server on port 3000 returning `health_payload()` — app 18 then fits the

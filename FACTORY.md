@@ -160,6 +160,32 @@ An app is **done** only when all four hold, each with a link in its run log:
 
 The `Check` workflow refuses an unknown status and refuses `done` without a run log.
 
+### An app with no deployable surface (Michael's call, 2026-12-07)
+
+A repo that ships **no deployable surface** — a library the other apps import, rather than an application with
+pages, a database or an HTTP endpoint — cannot clear conditions 1 and 2 as written: it has no live URL to put in
+its README and nothing deployed to smoke. For such an app, and only such an app:
+
+- **Condition 1** is met by a README that says plainly there is no deployed surface and shows how to run the thing,
+  instead of linking a live URL.
+- **Condition 2** is met by the **CI smoke on `main`** in place of a live smoke. The run log must record that it was
+  the CI smoke **and what that smoke actually exercises** — a smoke that imports the source tree rather than the
+  built artifact does not count, which is not hypothetical: until `17-agent-container` PR #17 landed, both of that
+  job's `python -c` steps imported the checkout rather than the wheel, and a wheel whose `core/__init__.py` raised
+  `ImportError` passed with exit 0.
+
+**Nothing else relaxes.** An app with a web surface keeps the live-smoke bar exactly as written. Raised as
+[`ai-dev-os#69`](https://github.com/BreakthruDevelopment/ai-dev-os/issues/69) out of app 17's close-out, and
+deliberately not drafted by the app that wanted the exemption.
+
+**Who is eligible today: app 17 only.** It is a Python library — no pages, no database, no auth — and 17.7, the one
+deployable thing in it, was cut on 2026-11-22 (`30-apps-infra#96`, closed as not planned). Apps 18, 19 and 20 all
+have a deployable surface and all deploy, so none of them is eligible. App 20 in particular **is** deployed and
+still owes a live smoke
+([`20-discovery-workbench#81`](https://github.com/BreakthruDevelopment/20-discovery-workbench/issues/81)); this
+carve-out does not excuse it, and "the session's network cannot reach the host" is not the same thing as "there is
+nothing to reach".
+
 ## Branch protection, as it stands (checked 2026-11-13)
 
 From the live rulesets (`gh api repos/BreakthruDevelopment/<repo>/rulesets` and `/rulesets/<id>`). Every ruleset

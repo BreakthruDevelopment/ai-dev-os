@@ -84,31 +84,49 @@ That is the guard working exactly as intended with no mechanism behind it.
 
 ## Definition of done
 
-- [ ] README filled — `#7`, labelled `grok`, documents the command line (no live URL exists)
-- [x] ~~Live smoke passed after the latest deploy~~ — **n/a, 17.7 cut.** See the open question
-- [x] This run log complete
-- [ ] `catalog.yaml` `status: done` and `BRIEFING.md` updated — blocked on the README and the question below
+- [x] **README filled** — `#7` closed as completed: it documents `agent-container demo`, the pattern and exam maps
+      and a 2-minute demo script, and carries no live URL. It did **not** say there was no deployed surface, which
+      the amended condition 1 asks for; the close-out claimed it did and
+      [a review](https://github.com/BreakthruDevelopment/ai-dev-os/pull/79#pullrequestreview-6232264195) caught
+      that — `grep -i deploy` over the README returned nothing. Fixed in
+      [`#50`](https://github.com/BreakthruDevelopment/17-agent-container/pull/50) (`2c0b091`) by making the README
+      true rather than by loosening the rule, since three apps import this library and a reader arriving from one
+      of them could not otherwise tell there was no endpoint.
+- [x] **Condition 2 met by the CI smoke on `main`**, under the no-deployable-surface case Michael decided on
+      2026-12-07 ([`FACTORY.md`](../FACTORY.md#an-app-with-no-deployable-surface-michaels-call-2026-12-07)). See
+      "What the CI smoke exercises" below.
+- [x] **This run log complete**
+- [x] **`catalog.yaml` `status: done`** and `BRIEFING.md` "Where things stand" agrees
 
-## Open question for Michael: what "done" means for a repo with nothing to deploy
+## Decided: what "done" means for a repo with nothing to deploy
 
-`FACTORY.md`'s definition of done asks for a **live smoke** at `https://appN.breakthruventures.ai` with
-`/api/health` answering. App 17 cannot clear that bar and never could: it is a library, and 17.7 — the one
-deployable thing in it — was cut as the lowest-value item in the repo. So app 17 either never reaches `done`, or
-the definition admits a case it was not written for.
+**Michael's call, 2026-12-07: app 17 is a library that is not deployed, so it is complete.** Recorded in
+[`FACTORY.md`](../FACTORY.md#an-app-with-no-deployable-surface-michaels-call-2026-12-07) as a narrow case rather
+than applied silently here, and [`ai-dev-os#69`](https://github.com/BreakthruDevelopment/ai-dev-os/issues/69) —
+which raised the question and drafted the wording — is closed by it.
 
-**Proposed, not applied:** for an app with no deployable surface, condition 2 is met by the CI smoke on `main`
-— for this repo, `agent-container demo` run through a **built wheel** with the event stream validated, which is
-stronger than it was before 2026-11-22 (it now actually exercises the wheel). The run log records which it was.
-Nothing else in the definition changes, and no app with a web surface gets an easier bar.
+For an app with **no deployable surface**, condition 1 is met by a README that says so and shows how to run the
+thing, and condition 2 by the **CI smoke on `main`** in place of a live smoke, with the run log recording which it
+was and what it exercises. Nothing else relaxes. **App 17 is the only app eligible today:** 18, 19 and 20 all
+deploy, and app 20 is deployed and still owes a live smoke.
 
-This is left as a question rather than an edit to `FACTORY.md`, because loosening the definition of done is
-Michael's call and not a scheduled run's — and because the app that wants the exemption should not be the one
-that drafts the rule. App 20 may want the same allowance; apps 18 and 19 both deploy, so the general rule is
-better written from more than one case.
+### What the CI smoke exercises
 
-**Tracked as [`ai-dev-os#69`](https://github.com/BreakthruDevelopment/ai-dev-os/issues/69)**, not only here: a
-governance question parked in a run log is one nobody re-reads, and app 17 would otherwise sit at `building` with
-no owner for the condition it cannot meet.
+This is the part the rule requires to be written down, because a smoke that proves nothing is this repo's
+signature defect.
+
+`CI` on `main` runs `ruff check`, `ruff format --check`, `mypy --strict`, `pytest` (**643 tests**),
+then `uv build`, installs the wheel into a clean Python 3.12 venv, and imports it with **`python -P -c`** — so it
+loads the **built artifact**, not the checkout. The CLI smoke then runs `agent-container demo` from that wheel and
+validates the JSON-lines event stream with `validate_event_stream`.
+
+**The `-P` matters and is not decoration.** Until PR `#17` landed, both `python -c` steps put the checkout root on
+`sys.path` and imported the source tree, so the step passed whatever the wheel contained: measured at the time, a
+wheel whose `core/__init__.py` raised `ImportError` passed with exit 0. That is why `FACTORY.md`'s wording asks what
+the smoke exercises rather than only whether one ran.
+
+**What it does not do**, stated rather than implied: there is no live model call (replay is the default; Bedrock
+only with `--live`), and no deployed endpoint is contacted, because there is none.
 
 ## What slipped or surprised us
 
@@ -150,8 +168,8 @@ there is no deployment.
 
 | What | Blocked on |
 | --- | --- |
-| `catalog.yaml` → `done` | `#7` (Grok) **and** [`ai-dev-os#69`](https://github.com/BreakthruDevelopment/ai-dev-os/issues/69) — app 17 cannot clear the live-smoke condition, so the definition of done has to admit the case first. Michael's call. |
-| `BRIEFING.md` agreeing with the catalog | BRIEFING still lists apps 13–30 as `planned`. Left for whoever closes out the whole AWS demo track, in one pass, rather than patched per app. |
+| ~~`catalog.yaml` → `done`~~ | **Unblocked and done, 2026-12-07.** `#7` closed as completed, and Michael decided the no-deployable-surface case (above). |
+| ~~`BRIEFING.md` agreeing with the catalog~~ | **Done, 2026-12-07** — "Where things stand" now carries the AWS demo track. |
 | `#11`, `#16`, `#18` | Codex capacity. Not ours to build. |
 
 `#20` is not blocked — it is simply the only Claude work left here.

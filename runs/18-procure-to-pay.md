@@ -94,14 +94,16 @@ it is the second Python app that does not fit this infra, and 19 and 20 are comi
 
 ## Who did what
 
-Complete as at close-out. 15 merged PRs: Claude Code 9, Grok Build 6.
+Complete as at close-out. 15 merged PRs by head-branch prefix: **Claude Code 8** (`#10`, `#11`, `#16`, `#23`,
+`#25`, `#27`, `#28`, `#30`) and **Grok Build 7** (`#12`, `#13`, `#14`, `#17`, `#18`, `#19`, `#21`). Grok built
+nearly half, including the README.
 
 | Role | Harness | PRs |
 | --- | --- | --- |
 | Planner | Claude Code | spec, issues `#1`–`#9`; backlog `#15`, `#22`, `#24`, `#26` raised out of reviews |
 | Full-stack / AI builder | Claude Code (18.1, 18.2, 18.11), Grok Build (18.3–18.8) | `#10`, `#11`, `#16`; `#12`, `#13`, `#14`, `#17`, `#18`, `#19` |
 | Serving and publish | Claude Code (18.9, 18.12, 18.13) | `#23`, `#25`, `#27`, `#28` |
-| Reviewer | Claude Code on every PR; Codex second review on the security-sensitive ones, and it raised the `#29` P1 | marked `ready` on `#23`, `#25` (3 rounds), `#27` (2), `#28`, `#30` |
+| Reviewer | Claude Code on every PR. Codex reviewed **four of the seven** `security-sensitive` slices — `#11`, `#12`, `#13`, `#17` — and **none of `#10`, `#16` or `#23`**, which carry the label and no Codex review; its quota is the tightest of the three subscriptions. Codex also raised the `#29` P1 | marked `ready` on `#23`, `#25` (3 rounds), `#27` (2), `#28`, `#30` |
 | DevOps | Claude Code | `30-apps-infra#105`, `#106`; live smoke run 47490278715 |
 | Docs writer | Grok Build (README), Claude Code (corrected it after the smoke) | `#21`, `#30` |
 | Launch drafts | not drafted — Grok Bot, Michael posts | — |
@@ -177,8 +179,8 @@ Gate table:
 | Gate | Evidence |
 | --- | --- |
 | 1 Spec | `specs/18-procure-to-pay.md` |
-| 2 Build | 15 merged PRs, `#10`–`#30`: Claude Code 9, Grok Build 6 |
-| 3 Review | `Reviewer: claude-code` `ready` on every post-gate PR; Codex second review on the security-sensitive slices |
+| 2 Build | 15 merged PRs, `#10`–`#30`: Claude Code 8, Grok Build 7 |
+| 3 Review | `Reviewer: claude-code` `ready` on `#23`, `#25`, `#27`, `#28`, `#30`; Codex on four of the seven `security-sensitive` slices (see "Who did what") |
 | 4 Release | `30-apps-infra#105`/`#106`, `sha-520b083`; live smoke **pass** 2026-12-05 |
 | 5 Close-out | This log, `catalog.yaml` `done`. `#29` left open deliberately (above). Launch drafts not drafted |
 

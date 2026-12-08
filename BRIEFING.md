@@ -128,6 +128,19 @@ Per-app evidence is in [`runs/`](runs/); the 2026-11-10 gap list is in [`runs/re
   - Azure: https://app-template.salmonpebble-b870873b.eastus.azurecontainerapps.io
   - Google Cloud: https://template-189497094271.us-central1.run.app
   - Oracle: https://template.141-148-159-122.sslip.io
+- **AWS demo track (apps 17–20), as of 2026-12-07.** Four Python repos on Amazon Bedrock, separate from the
+  rotation ([`specs/day-0-aws-demo-track.md`](specs/day-0-aws-demo-track.md)):
+
+  | # | App | Status | Where it stands |
+  | --- | --- | --- | --- |
+  | 17 | The agent container | **done** | A library apps 18–20 import; nothing deployed by design (17.7 cut, `30-apps-infra#96` not planned). Closed out under the **no-deployable-surface** case in [`FACTORY.md`](FACTORY.md#an-app-with-no-deployable-surface-michaels-call-2026-12-07) — Michael's call, 2026-12-07. `main` is 15 commits past `v0.1.1` and **no tag carries them**, so nothing since 2026-11-22 reaches apps 18–20 (`17-agent-container#27`) |
+  | 18 | Procure-to-pay workflow | **done** | Live at https://app18.breakthruventures.ai, `sha-520b083`; live smoke passed 2026-12-05 against the tag `apps.yaml` pins |
+  | 19 | Engineering enablement kit | `building` | Not deployed — `30-apps-infra#98` is open and reopened. `#11` (HTTP surface) unbuilt, README still a draft, `#12` blocked behind both |
+  | 20 | Discovery workbench | `building` | Deployed (`30-apps-infra#99` completed) and owes only its live smoke, `20-discovery-workbench#81`; agent sessions cannot reach the host, so it needs a runner or a person |
+
+  Apps 18 and 19 still pin app 17 at `v0.1.0`, which predates the approval-record freeze
+  (`17-agent-container#13`) — the one consumer-visible defect outstanding on this track.
+
 - **Apps 1–12 are live** (12 of 33), each at `appN.breakthruventures.ai` with the tag `apps.yaml` pins. Apps 1–4 each
   passed a full live smoke on 2026-11-16, run from the Actions tab against the deployed site, and all four are
   serving the tag `apps.yaml` pins. **The smoke itself does not establish that second half:** `scripts/smoke.sh`

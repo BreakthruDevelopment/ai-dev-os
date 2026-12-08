@@ -191,7 +191,7 @@ apps:
     client_need: "Finance back office: invoices matched and posted, with a person in the loop"
     ai_feature: "Invoices extracted to schema-valid data with a validate-and-repair loop, matched through an MCP gateway to a simulated ERP, every posting staged until a person approves it, and a supplier disputes desk that escalates on explicit criteria"
     notable: "Patterns: Adapter (ERP to tool contracts), Command (staged postings), State (the dispute case), Proxy, Chain of Responsibility (escalation), Template Method, Strategy. CCA scenarios 1 and 6"
-    status: planned
+    status: done
   - n: 19
     repo: 19-enablement-kit
     create_repo: true

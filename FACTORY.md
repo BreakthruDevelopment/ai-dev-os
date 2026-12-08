@@ -186,6 +186,13 @@ still owes a live smoke
 carve-out does not excuse it, and "the session's network cannot reach the host" is not the same thing as "there is
 nothing to reach".
 
+**Known gap in this rule, tracked as [`ai-dev-os#80`](https://github.com/BreakthruDevelopment/ai-dev-os/issues/80).**
+Eligibility turns on what a repo **ships today**, not on what its spec promised, so an app could in principle become
+eligible by cutting its deploy slice late — which is how app 17 reached it. Tightening the test to spec time would
+retroactively disqualify the only app the rule was written for, so the loose version stands and `#80` holds the
+options. **Do not read the gap as permission:** a late cut is Michael's to make, and `30-apps-infra#96` was closed
+by him, not by a harness.
+
 ## Branch protection, as it stands (checked 2026-11-13)
 
 From the live rulesets (`gh api repos/BreakthruDevelopment/<repo>/rulesets` and `/rulesets/<id>`). Every ruleset

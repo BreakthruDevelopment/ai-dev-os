@@ -190,8 +190,10 @@ nothing to reach".
 Eligibility turns on what a repo **ships today**, not on what its spec promised, so an app could in principle become
 eligible by cutting its deploy slice late — which is how app 17 reached it. Tightening the test to spec time would
 retroactively disqualify the only app the rule was written for, so the loose version stands and `#80` holds the
-options. **Do not read the gap as permission:** a late cut is Michael's to make, and `30-apps-infra#96` was closed
-by him, not by a harness.
+options. **Do not read the gap as permission:** a late cut is Michael's to make, and `30-apps-infra#96`'s closing
+comment records 17.7's cut as his. Note that is the comment's own word and not something GitHub can confirm — every
+harness acts as the `BreakthruDevelopment` account, so `closed_by` cannot tell a person from an agent here. That
+limitation is itself why `#80` is open rather than settled.
 
 ## Branch protection, as it stands (checked 2026-11-13)
 

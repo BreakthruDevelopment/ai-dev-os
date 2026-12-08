@@ -51,9 +51,8 @@ decision to stop was protecting. `30-apps-infra#97` closed on 2026-12-02 and the
 ### Still open: `#29`, and it is a question rather than a defect
 
 [`#29`](https://github.com/BreakthruDevelopment/18-procure-to-pay/pull/29) adds a `live-smoke.yml` workflow so the
-check is **repeatable** after each deploy, rather than a thing someone runs by hand. Every check on it is green and
-the smoke it contains has already passed from its branch — that is the run cited in the header above, and it stands
-whether or not the PR merges.
+check is **repeatable** after each deploy, rather than a thing someone runs by hand. The smoke it contains has already passed from its
+branch — that is the run cited in the header above, and it stands whether or not the PR merges.
 
 It is parked because **Codex raised a correct P1**: `.github/workflows/` is one of app 18's wave-1 foundation
 paths, additions included (`AGENTS.md`, "Stack"), and `#29` has no issue behind it and no security-sensitive
@@ -103,7 +102,7 @@ nearly half, including the README.
 | Planner | Claude Code | spec, issues `#1`–`#9`; backlog `#15`, `#22`, `#24`, `#26` raised out of reviews |
 | Full-stack / AI builder | Claude Code (18.1, 18.2, 18.11), Grok Build (18.3–18.8) | `#10`, `#11`, `#16`; `#12`, `#13`, `#14`, `#17`, `#18`, `#19` |
 | Serving and publish | Claude Code (18.9, 18.12, 18.13) | `#23`, `#25`, `#27`, `#28` |
-| Reviewer | Claude Code on every PR. Codex reviewed **four of the seven** `security-sensitive` slices — `#11`, `#12`, `#13`, `#17` — and **none of `#10`, `#16` or `#23`**, which carry the label and no Codex review; its quota is the tightest of the three subscriptions. Codex also raised the `#29` P1 | marked `ready` on `#23`, `#25` (3 rounds), `#27` (2), `#28`, `#30` |
+| Reviewer | Claude Code on every PR. **Codex ran on all seven `security-sensitive` slices** and each ends `has_unresolved_findings: false`. Four carry formal PR reviews (`#11`, `#12`, `#13`, `#17`); `#10`, `#16` and `#23` carry only its `codex-review-state:v1` marker and receipts as issue comments. `#13` is the one with `has_any_findings: true`, since resolved. Codex also raised the `#29` P1 | marked `ready` on `#23`, `#25` (3 rounds), `#27` (2), `#28`, `#30` |
 | DevOps | Claude Code | `30-apps-infra#105`, `#106`; live smoke run 47490278715 |
 | Docs writer | Grok Build (README), Claude Code (corrected it after the smoke) | `#21`, `#30` |
 | Launch drafts | not drafted — Grok Bot, Michael posts | — |
@@ -129,6 +128,22 @@ nearly half, including the README.
    belongs in the issue template for this repo.
 5. **Three non-blocking suggestions on each PR were recorded, not fixed**, to keep the diffs to the defect. All
    are shared with existing code rather than introduced by these slices.
+
+## How to count Codex's reviews, because this log got it wrong twice
+
+Worth recording, since two successive drafts of this file stated it wrongly in opposite directions and the same
+trap is written up in app 17's notes.
+
+`gh api repos/<r>/pulls/<n>/reviews` **does not show all of Codex's work.** On `#10`, `#16` and `#23` it reports as
+*issue comments* — a `codex-review-receipt:v1` and a `codex-review-state:v1` marker — and posts no formal review at
+all, so a count of `/reviews` returns zero and reads as "Codex never looked". It did; `@codex review` was requested
+on each. Check `/issues/<n>/comments` as well.
+
+And read the **marker's fields**, never the receipt's prose. The receipt says "Didn't find any major issues" in a
+cheerful voice whatever the state; `codex-review-state:v1` carries `status`, `has_any_findings` and
+`has_unresolved_findings`. Those are the facts. `18-procure-to-pay#29` is the live demonstration: its receipt reads
+"Didn't find any major issues" while its marker on the same head says `has_unresolved_findings: true` — and the
+unresolved finding is the correct P1 that is keeping that PR open.
 
 ## Review findings worth keeping
 
@@ -180,7 +195,7 @@ Gate table:
 | --- | --- |
 | 1 Spec | `specs/18-procure-to-pay.md` |
 | 2 Build | 15 merged PRs, `#10`–`#30`: Claude Code 8, Grok Build 7 |
-| 3 Review | `Reviewer: claude-code` `ready` on `#23`, `#25`, `#27`, `#28`, `#30`; Codex on four of the seven `security-sensitive` slices (see "Who did what") |
+| 3 Review | `Reviewer: claude-code` `ready` on `#23`, `#25`, `#27`, `#28`, `#30`; Codex on all seven `security-sensitive` slices, none left unresolved (see "Who did what") |
 | 4 Release | `30-apps-infra#105`/`#106`, `sha-520b083`; live smoke **pass** 2026-12-05 |
 | 5 Close-out | This log, `catalog.yaml` `done`. `#29` left open deliberately (above). Launch drafts not drafted |
 

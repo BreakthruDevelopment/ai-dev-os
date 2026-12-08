@@ -84,11 +84,17 @@ That is the guard working exactly as intended with no mechanism behind it.
 
 ## Definition of done
 
-- [x] **README filled** — `#7` closed as completed. It documents `agent-container demo`, the pattern and exam maps
-      and a 2-minute demo script, and states there is no deployed surface rather than linking a live URL.
+- [x] **README filled** — `#7` closed as completed: it documents `agent-container demo`, the pattern and exam maps
+      and a 2-minute demo script, and carries no live URL. It did **not** say there was no deployed surface, which
+      the amended condition 1 asks for; the close-out claimed it did and
+      [a review](https://github.com/BreakthruDevelopment/ai-dev-os/pull/79#pullrequestreview-6232264195) caught
+      that — `grep -i deploy` over the README returned nothing. Fixed in
+      [`#50`](https://github.com/BreakthruDevelopment/17-agent-container/pull/50) (`2c0b091`) by making the README
+      true rather than by loosening the rule, since three apps import this library and a reader arriving from one
+      of them could not otherwise tell there was no endpoint.
 - [x] **Condition 2 met by the CI smoke on `main`**, under the no-deployable-surface case Michael decided on
       2026-12-07 ([`FACTORY.md`](../FACTORY.md#an-app-with-no-deployable-surface-michaels-call-2026-12-07)). See
-      "What the CI smoke exercises" below. Last green on `35de9a6`.
+      "What the CI smoke exercises" below.
 - [x] **This run log complete**
 - [x] **`catalog.yaml` `status: done`** and `BRIEFING.md` "Where things stand" agrees
 
@@ -109,7 +115,7 @@ deploy, and app 20 is deployed and still owes a live smoke.
 This is the part the rule requires to be written down, because a smoke that proves nothing is this repo's
 signature defect.
 
-`CI` on `main` runs `ruff check`, `ruff format --check`, `mypy --strict`, `pytest` (**643 tests** at `35de9a6`),
+`CI` on `main` runs `ruff check`, `ruff format --check`, `mypy --strict`, `pytest` (**643 tests**),
 then `uv build`, installs the wheel into a clean Python 3.12 venv, and imports it with **`python -P -c`** — so it
 loads the **built artifact**, not the checkout. The CLI smoke then runs `agent-container demo` from that wheel and
 validates the JSON-lines event stream with `validate_event_stream`.
@@ -121,6 +127,7 @@ the smoke exercises rather than only whether one ran.
 
 **What it does not do**, stated rather than implied: there is no live model call (replay is the default; Bedrock
 only with `--live`), and no deployed endpoint is contacted, because there is none.
+
 ## What slipped or surprised us
 
 - **Apps 18, 19 and 20 pin `v0.1.0` (`9955f1f`), now three merges behind `main` — two of them library code.**

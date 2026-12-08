@@ -131,8 +131,9 @@ nearly half, including the README.
 
 ## How to count Codex's reviews, because this log got it wrong twice
 
-Worth recording, since two successive drafts of this file stated it wrongly in opposite directions and the same
-trap is written up in app 17's notes.
+Worth recording, since two successive drafts of this file stated it wrongly in opposite directions. The trap
+itself is already documented in [`roles/reviewer.md`](../roles/reviewer.md) ("Reading Codex's review"), which is
+where a reviewer reads it — these drafts simply did not.
 
 `gh api repos/<r>/pulls/<n>/reviews` **does not show all of Codex's work.** On `#10`, `#16` and `#23` it reports as
 *issue comments* — a `codex-review-receipt:v1` and a `codex-review-state:v1` marker — and posts no formal review at

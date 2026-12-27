@@ -14,6 +14,7 @@ and what's been dropped.
 The BreakthruDevelopment org holds other, unrelated applications that must never change.
 
 - Touch only repos with the GitHub topic `30-apps-30-days`. Anything else is read-only.
+  One exception: `CaylentDev/Meta-Factory-CC` has its own `AGENTS.md`. There, agents may open PRs, and only Michael merges.
 - Before creating a repo, list existing names. If the name is taken, **stop and ask**; never reuse or rename.
 - Never force-push, delete, rename, transfer or archive a repo or branch.
 - Never push to `main`. Work on `<harness>/<task>` branches (`claude/…`, `codex/…`, `grok/…`) and open a PR.
